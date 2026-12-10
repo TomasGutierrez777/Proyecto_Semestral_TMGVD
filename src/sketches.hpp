@@ -1,4 +1,5 @@
 #pragma once
+#include "estado_sketch.hpp"
 
 #include <algorithm>
 #include <array>
@@ -63,6 +64,15 @@ public:
                                    (derecha >> posicion) & 63u) << posicion;
             }
             escribir(grupo, maxima);
+        }
+    }
+
+    void guardar(std::ostream& out) const {
+        out.write(reinterpret_cast<const char*>(registros_.data()), registros_.size());
+    }
+    void cargar(std::istream& in) {
+        if (!in.read(reinterpret_cast<char*>(registros_.data()), registros_.size())) {
+            throw std::runtime_error("Estado HLL incompleto");
         }
     }
 
@@ -283,6 +293,15 @@ public:
         for (std::size_t i = 0; i < registros_.size(); ++i) {
             registros_[i] = std::max(registros_[i], otro.registros_[i]);
         }
+        actualizar_piso();
+    }
+
+    void guardar(std::ostream& out) const {
+        for (auto registro : registros_) guardar_entero(out, registro, 2);
+    }
+    void cargar(std::istream& in) {
+        for (auto& registro : registros_) registro = static_cast<std::uint16_t>(cargar_entero(in, 2));
+        cambios_ = 0;
         actualizar_piso();
     }
 
